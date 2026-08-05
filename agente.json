@@ -1,0 +1,189 @@
+{
+    "nodes": [
+        {
+            "id": "Combine Text",
+            "name": "Combine Text",
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                5296,
+                2704
+            ],
+            "parameters": {
+                "jsCode": "const message1Array = $('Get Memory 1').item.json.data || [];\nconst message2Array = $('Get Memory 2').item.json.data || [];\n\nconst combinedText1 = Array.isArray(message1Array) ? message1Array.join(' ') : '';\nconst combinedText2 = Array.isArray(message2Array) ? message2Array.join(' ') : '';\n\nreturn [{\n  json: {\n    combinedText1,\n    combinedText2\n  }\n}];"
+            }
+        },
+        {
+            "id": "Wait",
+            "name": "Wait",
+            "type": "n8n-nodes-base.wait",
+            "typeVersion": 1,
+            "position": [
+                4896,
+                2704
+            ],
+            "parameters": {
+                "amount": 2
+            }
+        },
+        {
+            "id": "Text Memory",
+            "name": "Text Memory",
+            "type": "n8n-nodes-base.redis",
+            "typeVersion": 1,
+            "position": [
+                4048,
+                2512
+            ],
+            "parameters": {
+                "operation": "push",
+                "list": "={{ $('Data Handler').item.json.data.remoteJid }}_text",
+                "messageData": "={{ $('Data Handler').item.json.data.text }}",
+                "tail": true
+            }
+        },
+        {
+            "id": "Audio Memory",
+            "name": "Audio Memory",
+            "type": "n8n-nodes-base.redis",
+            "typeVersion": 1,
+            "position": [
+                4320,
+                2704
+            ],
+            "parameters": {
+                "operation": "push",
+                "list": "={{ $('Data Handler').item.json.data.remoteJid }}_audio",
+                "messageData": "={{ $json.text }}",
+                "tail": true
+            }
+        },
+        {
+            "id": "Image Memory",
+            "name": "Image Memory",
+            "type": "n8n-nodes-base.redis",
+            "typeVersion": 1,
+            "position": [
+                4192,
+                2896
+            ],
+            "parameters": {
+                "operation": "push",
+                "list": "={{ $('Data Handler').item.json.data.remoteJid }}_image",
+                "messageData": "={{ $json.content }}",
+                "tail": true
+            }
+        },
+        {
+            "id": "Get Memory 1",
+            "name": "Get Memory 1",
+            "type": "n8n-nodes-base.redis",
+            "typeVersion": 1,
+            "position": [
+                4672,
+                2704
+            ],
+            "parameters": {
+                "operation": "get",
+                "key": "={{ $('Data Handler').item.json.data.remoteJid }}_text"
+            }
+        },
+        {
+            "id": "Get Memory 2",
+            "name": "Get Memory 2",
+            "type": "n8n-nodes-base.redis",
+            "typeVersion": 1,
+            "position": [
+                5088,
+                2704
+            ],
+            "parameters": {
+                "operation": "get",
+                "key": "={{ $('Data Handler').item.json.data.remoteJid }}_audio"
+            }
+        },
+        {
+            "id": "Delete Memory",
+            "name": "Delete Memory",
+            "type": "n8n-nodes-base.redis",
+            "typeVersion": 1,
+            "position": [
+                6096,
+                2976
+            ],
+            "parameters": {
+                "operation": "delete",
+                "key": "={{ $('Data Handler').item.json.data.remoteJid }}_text"
+            }
+        },
+        {
+            "id": "Compare Memories",
+            "name": "Compare Memories",
+            "type": "n8n-nodes-base.filter",
+            "typeVersion": 2,
+            "position": [
+                5488,
+                2704
+            ],
+            "parameters": {
+                "conditions": {
+                    "conditions": [
+                        {
+                            "leftValue": "={{ $json.combinedText2 }}",
+                            "operator": {
+                                "type": "string",
+                                "operation": "notEmpty"
+                            }
+                        }
+                    ]
+                }
+            }
+        }
+    ],
+    "connections": {
+        "Get Memory 1": {
+            "main": [
+                [
+                    {
+                        "node": "Wait",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Wait": {
+            "main": [
+                [
+                    {
+                        "node": "Get Memory 2",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Get Memory 2": {
+            "main": [
+                [
+                    {
+                        "node": "Combine Text",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Combine Text": {
+            "main": [
+                [
+                    {
+                        "node": "Compare Memories",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        }
+    }
+}
